@@ -29,15 +29,15 @@ const hasVoted = computed(() => !!props.myVote)
         <h2>{{ event.title }}</h2>
         <span class="badge" :class="{ free: event.isFree }">{{ priceLabel }}</span>
       </div>
-      <p class="date">📅 {{ dateLabel }}</p>
+      <p class="date"> {{ dateLabel }}</p>
       <p>{{ event.description }}</p>
 
       <div class="bar" role="img" :aria-label="`${yesPercent}% de Yes`">
         <div class="bar-yes" :style="{ width: yesPercent + '%' }"></div>
       </div>
       <p class="counts">
-        <span>👍 Yes : <strong>{{ event.yesVotes || 0 }}</strong></span>
-        <span>👎 No : <strong>{{ event.noVotes || 0 }}</strong></span>
+        <span> Yes : <strong>{{ event.yesVotes || 0 }}</strong></span>
+        <span> No : <strong>{{ event.noVotes || 0 }}</strong></span>
       </p>
 
       <div class="actions">
