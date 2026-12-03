@@ -1,0 +1,45 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // ⚠️ Remplacer par l'e-mail de l'administrateur (même valeur que VITE_ADMIN_EMAIL)
+    function isAdmin() {
+      return signedIn() && request.auth.token.email == 'admin@um6p.ma';
+    }
+
+    // ---------- Événements ----------
+    match /Events/{eventId} {
+      allow read: if signedIn();
+      allow create, delete: if isAdmin();
+
+      // Un utilisateur ne peut modifier que les compteurs (+1 maximum),
+      // et uniquement s'il vient de créer son vote dans la même transaction.
+      allow update: if isAdmin() || (
+        signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['yesVotes', 'noVotes', 'updatedAt'])
+        && (request.resource.data.yesVotes - resource.data.yesVotes) in [0, 1]
+        && (request.resource.data.noVotes - resource.data.noVotes) in [0, 1]
+        && !exists(/databases/$(database)/documents/Votes/$(eventId + '_' + request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/Votes/$(eventId + '_' + request.auth.uid))
+      );
+    }
+
+    // ---------- Votes ----------
+    // L'ID du document = eventId_userId  →  un seul vote par utilisateur et par événement.
+       match /Votes/{voteId} {
+      // resource == null : le vote n'existe pas encore (lecture faite par la transaction)
+      allow read: if signedIn()
+        && (resource == null || resource.data.userId == request.auth.uid);
+      allow create: if signedIn()
+        && voteId == request.resource.data.eventId + '_' + request.auth.uid
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.vote in ['yes', 'no'];
+      allow update, delete: if false;
+    }
+  }
+}
